@@ -1,0 +1,55 @@
+
+name: Build NEXUS Phase 10 APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "NEXUS-Phase10-Screen-Time-Fix.zip"
+      - ".github/workflows/build-phase10-apk.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract Phase 10 project
+        run: |
+          test -f NEXUS-Phase10-Screen-Time-Fix.zip
+          unzip -q NEXUS-Phase10-Screen-Time-Fix.zip -d .
+          test -f NEXUS/app/build.gradle.kts
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK 35
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Build debug APK
+        run: gradle -p NEXUS :app:assembleDebug --stacktrace
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: NEXUS-Phase10-debug-apk
+          path: NEXUS/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
